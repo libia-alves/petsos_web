@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import logo from '@/assets/images/icon-light.webp';
+import logo from '@/assets/images/logo.webp';
 import catPeeking from '@/assets/images/cat-peeking.webp';
 
 // Moldura comum das telas de login, cadastro e recuperação de senha

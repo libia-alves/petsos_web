@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { MapContainer, Marker, TileLayer } from 'react-leaflet';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { StatusBadge, TypeBadge } from '@/components/complaints/Badges';
+import ForwardingSummary from '@/components/forwarding/ForwardingSummary';
 import { getComplaintIcon } from '@/components/map/markerIcons';
 import { ANIMAL_EMOJI, ANIMAL_TYPES } from '@/constants/complaints.constants';
 import { FOCUS_ZOOM, TILE_ATTRIBUTION, TILE_URL } from '@/constants/map.constants';
 import { useAddress } from '@/hooks/useAddress';
 import { resolveUploadUrl } from '@/services/api';
 import { getComplaintById } from '@/services/complaints.service';
+import { useAuth } from '@/context/AuthContext';
+import { createForwarding, getForwardingByComplaint } from '@/services/forwardings.service';
 import { hasValidLocation } from '@/utils/complaint.utils';
 import { formatFullDate, formatRelativeDate } from '@/utils/date.utils';
 
@@ -66,6 +69,11 @@ export default function ComplaintDetailPage() {
   const [complaint, setComplaint] = useState(null);
   const [status, setStatus] = useState('loading');
   const [copied, setCopied] = useState(false);
+  const [forwarding, setForwarding] = useState(null);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [retryError, setRetryError] = useState('');
+  const pendingForwarding = routeLocation.state?.pendingForwarding;
+  const { user } = useAuth();
 
   const location = hasValidLocation(complaint)
     ? { latitude: Number(complaint.location.latitude), longitude: Number(complaint.location.longitude) }
@@ -76,9 +84,14 @@ export default function ComplaintDetailPage() {
     const controller = new AbortController();
     setStatus('loading');
 
-    getComplaintById(id, controller.signal)
-      .then((data) => {
+    Promise.all([
+      getComplaintById(id, controller.signal),
+      // O encaminhamento é complementar: se falhar, a denúncia aparece mesmo assim
+      getForwardingByComplaint(id, controller.signal).catch(() => null),
+    ])
+      .then(([data, forwardingData]) => {
         setComplaint(data);
+        setForwarding(forwardingData);
         setStatus('ready');
       })
       .catch((error) => {
@@ -88,6 +101,18 @@ export default function ComplaintDetailPage() {
 
     return () => controller.abort();
   }, [id]);
+
+  const retryForwarding = async () => {
+    setIsRetrying(true);
+    setRetryError('');
+    try {
+      setForwarding(await createForwarding(pendingForwarding));
+    } catch (error) {
+      setRetryError(error.message || 'Não foi possível encaminhar. Tente novamente.');
+    } finally {
+      setIsRetrying(false);
+    }
+  };
 
   const handleShare = async () => {
     try {
@@ -130,7 +155,27 @@ export default function ComplaintDetailPage() {
       {routeLocation.state?.justCreated && (
         <div className="notice notice--success">
           <strong>Denúncia registrada com sucesso!</strong>
-          <p>Ela já aparece no mapa. Compartilhe o link para que mais pessoas possam acompanhar.</p>
+          {forwarding ? (
+            <p>
+              Ela foi encaminhada e recebeu o protocolo <strong>{forwarding.protocol}</strong>. Guarde esse número
+              para acompanhar o andamento em <Link to="/acompanhar">Acompanhar protocolo</Link>.
+            </p>
+          ) : (
+            <p>Ela já aparece no mapa. Compartilhe o link para que mais pessoas possam acompanhar.</p>
+          )}
+        </div>
+      )}
+
+      {pendingForwarding && !forwarding && (
+        <div className="notice">
+          <strong>A denúncia foi salva, mas não conseguimos encaminhá-la ao órgão.</strong>
+          <p>Tente encaminhar de novo. Seus dados da triagem foram mantidos.</p>
+          {retryError && <div className="alert-error">{retryError}</div>}
+          <div className="notice-actions">
+            <button type="button" className="btn btn-sm" onClick={retryForwarding} disabled={isRetrying}>
+              {isRetrying ? 'Encaminhando...' : 'Encaminhar agora'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -193,6 +238,17 @@ export default function ComplaintDetailPage() {
             </div>
           </dl>
         </section>
+
+        {forwarding && (
+          <section className="detail-section">
+            <h2>Encaminhamento</h2>
+            <ForwardingSummary
+              forwarding={forwarding}
+              canRespond={Boolean(user) && user.uid === complaint.createdById}
+              onChange={setForwarding}
+            />
+          </section>
+        )}
 
         {location && (
           <section className="detail-section">

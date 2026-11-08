@@ -72,3 +72,29 @@ export async function getAddressFromCoords(latitude, longitude) {
   reverseCache.set(key, promise);
   return promise;
 }
+
+/**
+ * Bairro e cidade de um ponto ("Centro · Cuiabá"), para a lista da
+ * caixa institucional. Retorna null se o Nominatim não responder.
+ */
+export async function getAreaLabel(latitude, longitude) {
+  const params = new URLSearchParams({
+    lat: String(latitude),
+    lon: String(longitude),
+    format: 'jsonv2',
+    addressdetails: '1',
+    zoom: '16',
+    'accept-language': 'pt-BR',
+  });
+
+  try {
+    const response = await fetch(`${NOMINATIM_URL}/reverse?${params}`);
+    if (!response.ok) return null;
+    const { address = {} } = await response.json();
+    const area = address.suburb || address.neighbourhood || address.quarter || address.city_district;
+    const city = address.city || address.town || address.village || address.municipality;
+    return [area, city].filter(Boolean).join(' · ') || null;
+  } catch {
+    return null;
+  }
+}
