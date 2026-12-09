@@ -2069,3 +2069,54 @@ textarea.input {
     min-width: 0;
   }
 }
+
+/* ===== Casos parecidos ===== */
+
+.similar-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.similar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.similar-row-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.similar-row-main small {
+  color: var(--text-muted);
+}
+
+.similar-row-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .similar-row {
+    flex-direction: column;
+  }
+
+  .similar-row-side {
+    align-items: flex-start;
+  }
+}

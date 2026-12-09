@@ -74,6 +74,25 @@ export const TRIAGE_QUESTIONS = [
 
 export const EMPTY_TRIAGE = Object.fromEntries(TRIAGE_QUESTIONS.map(({ key }) => [key, false]));
 
+// Casos parecidos (API: modules/agencies/case-similarity.js)
+export const SIMILARITY_RELATION_CONFIG = {
+  possivel_duplicata: {
+    label: 'Possível duplicata',
+    color: '#E24B4A',
+    description: 'Mesmo animal, no mesmo local e na mesma época.',
+  },
+  reincidencia: {
+    label: 'Reincidência',
+    color: '#F59E0B',
+    description: 'Já houve denúncia neste local.',
+  },
+  caso_posterior: {
+    label: 'Caso posterior',
+    color: '#6B7280',
+    description: 'Denúncia mais recente no mesmo local.',
+  },
+};
+
 export const AGENCY_REQUEST_STATUS_CONFIG = {
   pendente: { label: 'Em análise', color: '#F59E0B' },
   aprovado: { label: 'Aprovado', color: '#10B981' },
@@ -84,3 +103,6 @@ export const getForwardingStatusConfig = (status) =>
   FORWARDING_STATUS_CONFIG[status] ?? { label: status || '—', color: '#6B7280', description: '' };
 
 export const getUrgencyConfig = (urgency) => URGENCY_CONFIG[urgency] ?? URGENCY_CONFIG.baixa;
+
+export const getSimilarityConfig = (relation) =>
+  SIMILARITY_RELATION_CONFIG[relation] ?? { label: relation || '—', color: '#6B7280', description: '' };

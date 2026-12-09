@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ForwardingStatusBadge, UrgencyBadge } from '@/components/forwarding/ForwardingBadges';
+import { SimilarityBadge } from '@/components/forwarding/SimilarCases';
 import { AGENCY_EMOJI, FORWARDING_STATUS_CONFIG } from '@/constants/agencies.constants';
 import { ANIMAL_EMOJI } from '@/constants/complaints.constants';
 import { resolveUploadUrl } from '@/services/api';
@@ -42,6 +43,7 @@ function InboxItem({ item }) {
           <div className="inbox-row-meta">
             <ForwardingStatusBadge status={item.status} />
             {item.status !== 'encerrado' && <UrgencyBadge urgency={item.urgency} short />}
+            {item.status !== 'encerrado' && <SimilarityBadge similarity={item.similarity} />}
             {item.complementPending && <span className="badge badge-soft">Aguardando autor</span>}
             <small>{formatRelativeDate(item.updatedAt ?? item.createdAt)}</small>
           </div>

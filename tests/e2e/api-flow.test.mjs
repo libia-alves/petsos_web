@@ -1,4 +1,4 @@
-// Teste de ponta a ponta da Sprint 2 direto na API (sem navegador).
+// Teste de ponta a ponta (Sprints 2 e 3) direto na API (sem navegador).
 // Pré-requisito: a petsos-api rodando (npm run dev na pasta dela).
 // Rodar: npm run test:api
 import fs from 'node:fs';
@@ -295,6 +295,37 @@ const ownerComplement = await call('POST', `/forwardings/complaint/${complaintId
   form: plainForm({ message: 'Pela manhã, depois das 8h. [TESTE]' }),
 });
 check('autor com conta responde o complemento', ownerComplement.status === 201, ownerComplement.raw?.message);
+
+console.log("\n== Sprint 3: casos parecidos ==");
+// Mesmo animal, a ~25 m da denúncia do cachorro e registrada agora: possível duplicata
+const duplicate = await call("POST", "/guest-complaints", {
+  form: complaintForm({
+    title: "Maus-tratos · Cachorro",
+    description: "Cachorro sem água na mesma rua. [TESTE]",
+    type: "negligencia",
+    animal: "cachorro",
+    location: { latitude: -15.60162, longitude: -56.0979 },
+    agencyId: "bea",
+    triage: {},
+    locationLabel: "Centro Norte · Cuiabá",
+    website: "",
+  }),
+});
+check("segunda denúncia no mesmo local criada", duplicate.status === 201, "status " + duplicate.status + " " + (duplicate.raw?.message ?? ""));
+const duplicateComplaintId = duplicate.data?.forwarding?.complaintId;
+
+const similarView = await call("GET", "/forwardings/inbox/" + complaintId, { token: agencyUser.token });
+const similar = similarView.data?.similarCases;
+check("caso mostra casos parecidos", similarView.status === 200 && Array.isArray(similar?.cases), "status " + similarView.status);
+check("a nova denúncia aparece como possível duplicata", similar?.cases?.some((item) => item.complaintId === duplicateComplaintId && item.relation === "possivel_duplicata" && item.distanceM < 100), JSON.stringify(similar?.cases?.[0] ?? null));
+check("resumo marca possível duplicata", similar?.summary?.hasPossibleDuplicate === true);
+check("a denúncia não aparece parecida consigo mesma", !similar?.cases?.some((item) => item.complaintId === complaintId));
+check("casos parecidos não expõem quem denunciou", !JSON.stringify(similarView.raw).includes(citizen.uid));
+check("a denúncia sem cadastro oculta do mapa entra na comparação", similar?.cases?.some((item) => item.complaintId === duplicateComplaintId));
+const inboxSimilar = await call("GET", "/forwardings/inbox", { token: agencyUser.token });
+check("a lista da caixa traz o selo de duplicata", inboxSimilar.data?.items?.find((item) => item.complaintId === complaintId)?.similarity?.hasPossibleDuplicate === true);
+const farView = await call("GET", "/forwardings/inbox/" + guestComplaintId, { token: agencyUser.token });
+check("denúncia a centenas de metros não é parecida", !farView.data?.similarCases?.cases?.some((item) => item.complaintId === complaintId));
 
 console.log('\n== Mudança de estado público ==');
 const update2 = await call('POST', `/forwardings/${complaintId}/updates`, {

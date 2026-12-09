@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { TypeBadge } from '@/components/complaints/Badges';
 import { ForwardingStatusBadge, UrgencyBadge } from '@/components/forwarding/ForwardingBadges';
 import ForwardingTimeline from '@/components/forwarding/ForwardingTimeline';
+import SimilarCases from '@/components/forwarding/SimilarCases';
 import { getComplaintIcon } from '@/components/map/markerIcons';
 import OfficialUpdateForm from '@/components/forwarding/OfficialUpdateForm';
 import { AGENCY_NAMES, TRIAGE_QUESTIONS } from '@/constants/agencies.constants';
@@ -92,6 +93,11 @@ export default function AgencyCasePage() {
             </p>
           )}
         </div>
+
+        <section className="detail-section">
+          <h2>Casos parecidos</h2>
+          <SimilarCases similar={item.similarCases} baseDate={complaint?.createdAt} />
+        </section>
 
         <section className="detail-section">
           <h2>Atualização oficial</h2>
