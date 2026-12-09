@@ -17,9 +17,12 @@ npm test
 Verifica, sem banco e sem internet:
 - a triagem: urgência e órgão sugerido para cada tipo de caso;
 - as regras da atualização oficial: encerrar exige motivo e resultado, não pede complemento ao encerrar;
-- a denúncia sem cadastro: campo isca contra robôs, email inválido, código de acesso.
+- a denúncia sem cadastro: campo isca contra robôs, email inválido, código de acesso;
+- os casos parecidos: possível duplicata, reincidência, caso posterior, distância e prazos;
+- os indicadores: tempo de resposta, casos aguardando e casos por região;
+- a integridade das evidências: hash SHA-256, foto alterada ou ausente, hash do dossiê.
 
-Esperado: `# fail 0`.
+Esperado: `# fail 0` (49 testes).
 
 ---
 
@@ -59,6 +62,9 @@ Cria (ou reaproveita) as contas de teste e percorre o fluxo inteiro:
 | Atualização oficial | Anexo PDF, pedido de complemento, código errado recusado, complemento com código certo |
 | Complemento com conta | Só o autor responde |
 | Estado público | "Em andamento" e "Encerrado" mudam o status da denúncia; encerrar exige motivo e resultado; caso encerrado não aceita mais nada |
+| Casos parecidos | Cria uma segunda denúncia a ~25 m e confere a possível duplicata, o selo na caixa e que o denunciante não aparece |
+| Indicadores | Total, soma por status, tempo médio de resposta, casos aguardando, casos por região; cidadão é barrado |
+| Dossiê | Hash SHA-256 das fotos e dos anexos, hash do dossiê conferido por fora, sem dados do denunciante; **adultera uma foto de teste no disco** para ver o alerta "alterada" e "ausente" e depois restaura o arquivo |
 
 Esperado: `TUDO OK` no final.
 
@@ -77,7 +83,11 @@ Abre o Microsoft Edge invisível e usa o site como uma pessoa usaria, no computa
 3. quem denunciou sem conta responde o complemento pelo link;
 4. admin vê o pedido aprovado;
 5. cidadão vê o caso encerrado com motivo e resultado;
-6. caixa do órgão no celular sem rolagem lateral.
+6. caixa do órgão no celular sem rolagem lateral;
+7. indicadores, casos parecidos, dossiê e a versão de impressão;
+8. indicadores e dossiê no celular, sem rolagem lateral.
+
+As capturas de tela da Sprint 3 ficam em `tests/e2e/output/` (`sprint3-caixa.png`, `sprint3-caso.png`, `sprint3-dossie.png`, `sprint3-dossie-celular.png`).
 
 Esperado: `TUDO OK`.
 
@@ -138,3 +148,8 @@ Contas de teste (criadas pelo `test:api`), todas com a senha `PetSOS-teste-2026!
 4. Na aba do órgão, recarregue o caso: o complemento aparece no histórico. Escolha **Encerrado**, preencha motivo e resultado e publique.
 5. No protocolo, confira o histórico completo.
 6. Entre com `admin@petsos.test` e abra **Órgãos** no menu: o pedido do BEA aparece em **Aprovado**.
+7. **Sprint 3**, entre de novo com `bea@petsos.test` e abra a **Caixa institucional**:
+   - no topo, os **Indicadores** (tempo médio de resposta e casos por região);
+   - denuncie **duas vezes o mesmo animal no mesmo lugar** (em `/denunciar`, sem login) e encaminhe as duas ao BEA: o segundo caso aparece com o selo **Possível duplicata**;
+   - abra o caso: a seção **Casos parecidos** mostra a distância e o outro caso;
+   - clique em **Gerar dossiê**: confira o hash de cada foto, o hash do dossiê e use **Imprimir / salvar PDF**.

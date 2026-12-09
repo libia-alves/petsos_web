@@ -4,7 +4,7 @@ Canal web para denunciar maus-tratos contra animais pelo navegador, sem instalar
 
 > Projeto de extensão, IFMT, 9º semestre.
 
-**Sprint 1 ✅ · Sprint 2 ✅ · Sprint 3 📋** · a versão entregue da Sprint 1 fica na [`main`](../../tree/main)
+**Sprint 1 ✅ · Sprint 2 ✅ · Sprint 3 ✅** (falta só o deploy) · a versão entregue da Sprint 1 fica na [`main`](../../tree/main)
 
 ---
 
@@ -103,8 +103,8 @@ Legenda: ✅ concluída · 🚧 em desenvolvimento · 📋 planejada
 | --- | --- | :---: | :---: | :---: |
 | Atualizar status da denúncia | Como responsável pelo caso, quero atualizar o status da denúncia para informar o andamento da resolução. | 2 | Alta | ✅ |
 | Visualizar histórico de atualizações da denúncia | Como usuário, quero ver o histórico de atualizações da denúncia para acompanhar o que já foi feito no caso. | 2 | Média | ✅ |
-| Detectar denúncia duplicada ou reincidente | Como órgão parceiro, quero saber quando já existe denúncia no mesmo local para não abrir casos repetidos e priorizar reincidências. | 3 | Média | 📋 |
-| Garantir a integridade das evidências | Como órgão parceiro, quero um dossiê da denúncia com o hash das fotos para usar como evidência. | 3 | Média | 📋 |
+| Detectar denúncia duplicada ou reincidente | Como órgão parceiro, quero saber quando já existe denúncia no mesmo local para não abrir casos repetidos e priorizar reincidências. | 3 | Média | ✅ |
+| Garantir a integridade das evidências | Como órgão parceiro, quero um dossiê da denúncia com o hash das fotos para usar como evidência. | 3 | Média | ✅ |
 
 ### Épico 5: Gerenciamento de usuário
 
@@ -125,7 +125,7 @@ Legenda: ✅ concluída · 🚧 em desenvolvimento · 📋 planejada
 | Login de órgão parceiro | Como órgão parceiro, quero entrar e cair direto no painel com as denúncias encaminhadas ao meu órgão. | 2 | Alta | ✅ |
 | Visualizar denúncias encaminhadas | Como órgão parceiro, quero ver a lista de denúncias direcionadas a mim, com evidências, localização e urgência. | 2 | Alta | ✅ |
 | Atualizar status pelo órgão parceiro | Como órgão parceiro, quero atualizar o status de uma denúncia após tomar alguma ação. | 2 | Alta | ✅ |
-| Indicadores do órgão | Como órgão parceiro, quero ver tempo médio de resposta e casos por região. | 3 | Baixa | 📋 |
+| Indicadores do órgão | Como órgão parceiro, quero ver tempo médio de resposta e casos por região. | 3 | Baixa | ✅ |
 
 ### Resumo por sprint
 
@@ -133,7 +133,7 @@ Legenda: ✅ concluída · 🚧 em desenvolvimento · 📋 planejada
 | :---: | --- | --- | :---: |
 | **1** | Registrar e visualizar denúncias | Criar denúncia · Anexar fotos · Localização · Mapa · Login · Criar conta | ✅ |
 | **2** | Fluxo completo: explorar, encaminhar e responder | Detalhes · Filtros · Recuperar senha · Triagem · Selecionar órgão · Protocolo · Status e histórico · Pedido e aprovação de acesso · Caixa institucional · Atualizar status pelo órgão · Parecer | ✅ |
-| **3** | Qualidade da evidência e indicadores | Duplicadas e reincidência · Integridade das evidências e dossiê · Indicadores do órgão · Deploy | 📋 |
+| **3** | Qualidade da evidência e indicadores | Duplicadas e reincidência · Integridade das evidências e dossiê · Indicadores do órgão · Deploy | ✅ (deploy 📋) |
 
 > **A Sprint 2 exigiu mudanças no backend**, feitas na branch `feature/web-encaminhamento-orgaos` do `petsos-api`. O encaminhamento fica numa coleção própria (`complaint_forwardings`), então o app mobile não é afetado.
 
@@ -165,6 +165,25 @@ Legenda: ✅ concluída · 🚧 em desenvolvimento · 📋 planejada
 | Caixa institucional | `/orgao` | Só órgão: busca, abas Todos / Encaminhados / Em andamento / Encerrados, bairro, status e urgência. Casos abertos primeiro, os mais urgentes no topo. |
 | Caso no órgão | `/orgao/casos/:id` | Atualização oficial (estado público, providência, motivo e resultado ao encerrar, anexo, pedir complemento), relato, fotos, triagem, mapa e histórico. |
 | Complemento | `/denuncias/:id` | Quando o órgão pede, o denunciante responde com texto e anexo. |
+
+## Sprint 3: o que foi entregue
+
+| Tela | Rota | O que faz |
+| --- | --- | --- |
+| Indicadores | `/orgao` | No topo da caixa: casos recebidos, quantos aguardam a 1ª resposta (e há quanto tempo o mais antigo espera), **tempo médio e mediana de resposta**, tempo médio até encerrar e **casos por região** (bairro), com barras. |
+| Casos parecidos | `/orgao/casos/:id` | Lista as denúncias num raio de 150 m, de todos os órgãos, dos últimos 12 meses. Marca **possível duplicata** (mesmo animal, até 14 dias de diferença) e **reincidência** (já houve denúncia no local). A caixa mostra o selo nos casos abertos. |
+| Dossiê do caso | `/orgao/casos/:id/dossie` | Folha pronta para **imprimir ou salvar em PDF** (e baixar em JSON) com o resumo, o relato, a triagem, as evidências, os anexos, os casos parecidos e o histórico. |
+
+**Como funciona a integridade das evidências**
+
+1. Quando a denúncia é encaminhada, a API calcula o **hash SHA-256** de cada foto e guarda no encaminhamento. Esse é o registro de referência e nunca é sobrescrito.
+2. Quando o órgão gera o dossiê, as fotos são lidas de novo e comparadas com o hash registrado. Cada foto sai como **íntegra**, **alterada** (mudou um byte), **ausente** (arquivo sumiu) ou **sem registro**. Casos encaminhados antes desta função usam o primeiro dossiê como referência, e o dossiê diz isso.
+3. O dossiê tem o próprio hash (`dossierHash`): o SHA-256 do JSON com as chaves em ordem alfabética, sem o campo `dossierHash`. Qualquer alteração no conteúdo muda o hash, então quem recebe o arquivo consegue conferir.
+4. Os dados de quem denunciou (conta, contato e código de acesso) nunca entram no dossiê nem na lista de casos parecidos.
+
+As regras de casos parecidos ficam em `src/modules/agencies/case-similarity.js` e os indicadores em `agency-stats.js`, ambos na API, em funções simples que podem ser ajustadas e têm testes automáticos.
+
+**Limites conhecidos:** a caixa compara cada caso só com os casos do próprio órgão (a tela do caso compara com todos); o hash prova que a foto não mudou **depois do encaminhamento**, não que ela era autêntica quando foi tirada; e o **deploy** ainda não foi feito.
 
 **Regras da denúncia**, as mesmas da API: título com no mínimo 3 caracteres; tipo, animal e localização obrigatórios; pelo menos uma descrição **ou** uma foto; até 5 fotos JPG/PNG de até 8 MB. Antes do envio, as fotos são reduzidas para no máximo 1280 px e convertidas para JPEG.
 
@@ -235,7 +254,7 @@ Endpoints usados:
 | `GET` | `/forwardings/complaint/:id` | Andamento de uma denúncia *(Sprint 2)* |
 | `GET` | `/forwardings/protocol/:protocol` | Andamento pelo protocolo *(Sprint 2)* |
 | `GET` | `/forwardings/inbox` | Caixa institucional, só papel `orgao` *(Sprint 2)* |
-| `GET` | `/forwardings/inbox/:id` | Caso da caixa *(Sprint 2)* |
+| `GET` | `/forwardings/inbox/:id` | Caso da caixa, com os casos parecidos *(Sprint 2, casos parecidos na Sprint 3)* |
 | `POST` | `/forwardings/:id/updates` | Atualização oficial do órgão, multipart com anexo *(Sprint 2)* |
 | `POST` | `/forwardings/complaint/:id/complement` | Denunciante envia complemento *(Sprint 2)* |
 | `POST` | `/agency-requests` | Pedir acesso de órgão *(Sprint 2)* |
@@ -243,6 +262,8 @@ Endpoints usados:
 | `GET` / `PATCH` | `/agency-requests` · `/agency-requests/:userId` | Admin lista e analisa pedidos *(Sprint 2)* |
 | `POST` | `/guest-complaints` | Denúncia sem cadastro, já encaminhada (multipart) *(Sprint 2)* |
 | `POST` | `/guest-complaints/:protocol/complement` | Complemento de quem denunciou sem cadastro, com código de acesso *(Sprint 2)* |
+| `GET` | `/forwardings/inbox/stats` | Indicadores do órgão: tempo de resposta e casos por região, só papel `orgao` *(Sprint 3)* |
+| `GET` | `/forwardings/inbox/:id/dossier` | Dossiê do caso com o hash das evidências conferido na hora, só papel `orgao` *(Sprint 3)* |
 
 ## Estrutura
 

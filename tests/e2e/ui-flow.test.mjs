@@ -1,4 +1,4 @@
-// Teste das telas da Sprint 2 no Microsoft Edge, com login de verdade.
+// Teste das telas (Sprints 2 e 3) no Microsoft Edge, com login de verdade.
 // Pré-requisitos: a API e o site rodando, e "npm run test:api" executado
 // antes (ele cria as contas e os casos que este teste usa).
 // Rodar: npm run test:ui
@@ -199,6 +199,53 @@ await step('6. Caixa do órgão no celular', async () => {
   await page.waitForSelector('.inbox-rows li', { timeout: 20000 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   check('sem rolagem lateral no celular', !overflow);
+});
+
+await step("7. Sprint 3: indicadores, casos parecidos e dossiê", async () => {
+  const page = await newPage(DESKTOP);
+  await login(page, ACCOUNTS.agency.email, "/orgao");
+  await page.waitForSelector(".stats-panel", { timeout: 20000 });
+  check("caixa mostra os indicadores do órgão", await hasText(page, "Tempo médio de resposta"));
+  check("mostra casos por região", await hasText(page, "Casos por região"));
+  check("lista traz o selo de possível duplicata", await hasText(page, "Possível duplicata"));
+  await page.screenshot({ path: path.join(OUTPUT_DIR, "sprint3-caixa.png") });
+
+  await page.goto(`${WEB_URL}/orgao/casos/${lastRun.complaintId}`, { waitUntil: "networkidle2" });
+  await page.waitForFunction(() => document.body.innerText.includes("Casos parecidos"), { timeout: 20000 });
+  check("caso mostra o aviso de possível duplicata", await hasText(page, "Possível duplicata."));
+  const bodyText = await page.evaluate(() => document.body.innerText);
+  check("mostra a distância até o caso parecido", /a \d+ m/.test(bodyText));
+  check("não mostra quem denunciou", !bodyText.includes(ACCOUNTS.citizen.email));
+  await page.screenshot({ path: path.join(OUTPUT_DIR, "sprint3-caso.png"), fullPage: true });
+
+  await clickText(page, "a", "Gerar dossiê");
+  await page.waitForSelector(".dossier-sheet", { timeout: 30000 });
+  check("botão leva ao dossiê do caso", page.url().endsWith("/dossie"));
+  check("dossiê mostra a integridade das evidências", await hasText(page, "Integridade das evidências"));
+  check("todas as fotos aparecem como íntegras", await hasText(page, "Todas as fotos estão íntegras."));
+  const hash = await page.$eval(".dossier-hash", (el) => el.textContent.trim());
+  check("mostra o hash SHA-256 do dossiê", /^[0-9a-f]{64}$/.test(hash), hash.slice(0, 16));
+  await page.screenshot({ path: path.join(OUTPUT_DIR, "sprint3-dossie.png"), fullPage: true });
+
+  await page.emulateMediaType("print");
+  const printHides = await page.evaluate(() => ["header.app-header", ".dossier-actions"].every((selector) => {
+    const element = document.querySelector(selector);
+    return !element || getComputedStyle(element).display === "none";
+  }));
+  check("na impressão some o menu e os botões", printHides);
+  await page.emulateMediaType("screen");
+});
+
+await step("8. Sprint 3 no celular: dossiê sem rolagem lateral", async () => {
+  const page = await newPage(MOBILE);
+  await login(page, ACCOUNTS.agency.email, "/orgao");
+  await page.waitForSelector(".stats-panel", { timeout: 20000 });
+  check("caixa com indicadores sem rolagem lateral", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+  await page.goto(`${WEB_URL}/orgao/casos/${lastRun.guestComplaintId}/dossie`, { waitUntil: "networkidle2" });
+  await page.waitForSelector(".dossier-sheet", { timeout: 30000 });
+  check("dossiê lista o anexo do parecer", await hasText(page, "oficio-teste.pdf"));
+  check("dossiê sem rolagem lateral", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+  await page.screenshot({ path: path.join(OUTPUT_DIR, "sprint3-dossie-celular.png"), fullPage: true });
 });
 
 await browser.close();
