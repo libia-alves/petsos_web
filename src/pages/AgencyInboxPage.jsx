@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AgencyStats from '@/components/forwarding/AgencyStats';
 import { ForwardingStatusBadge, UrgencyBadge } from '@/components/forwarding/ForwardingBadges';
 import { SimilarityBadge } from '@/components/forwarding/SimilarCases';
 import { AGENCY_EMOJI, FORWARDING_STATUS_CONFIG } from '@/constants/agencies.constants';
@@ -98,6 +99,8 @@ export default function AgencyInboxPage() {
         <h1>Caixa institucional</h1>
         <p>{agency ? `${AGENCY_EMOJI[agency.id]} ${agency.name} · ${agency.fullName}` : 'Denúncias encaminhadas ao seu órgão.'}</p>
       </header>
+
+      <AgencyStats />
 
       <input
         type="search"

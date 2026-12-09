@@ -64,6 +64,12 @@ export async function getInboxItem(id, signal) {
   return unwrapData(response);
 }
 
+/** Indicadores do órgão: tempo de resposta e casos por região */
+export async function getInboxStats(signal) {
+  const response = await apiFetch('/forwardings/inbox/stats', { signal });
+  return unwrapData(response);
+}
+
 /** Dossiê do caso, com o hash das evidências conferido na hora */
 export async function getDossier(id, signal) {
   const response = await apiFetch(`/forwardings/inbox/${encodeURIComponent(id)}/dossier`, { signal });

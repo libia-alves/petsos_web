@@ -3,6 +3,14 @@ import { getTimestamp } from '@/utils/date.utils';
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
+/** Duração em horas para leitura humana: "40 min", "6,5 h", "3,2 dias" */
+export function formatHours(hours) {
+  if (hours === null || hours === undefined || !Number.isFinite(hours)) return '—';
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  if (hours < 48) return `${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`;
+  return `${(hours / 24).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} dias`;
+}
+
 /** Distância em metros: "40 m" */
 export const formatMeters = (meters) => (Number.isFinite(meters) ? `${meters} m` : '—');
 

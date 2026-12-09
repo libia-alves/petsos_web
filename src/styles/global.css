@@ -2284,3 +2284,100 @@ textarea.input {
     print-color-adjust: exact;
   }
 }
+
+/* ===== Indicadores do órgão ===== */
+
+.stats-panel {
+  margin-bottom: 18px;
+}
+
+.stats-title {
+  margin: 0 0 14px;
+  font-size: 1.1rem;
+}
+
+.stats-loading,
+.stats-error {
+  margin-bottom: 18px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.kpi--warn {
+  background: color-mix(in srgb, #f59e0b 14%, var(--surface));
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.kpi-value {
+  font-size: 1.7rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-hint {
+  color: var(--text-muted);
+}
+
+.stats-regions {
+  margin-top: 20px;
+}
+
+.stats-regions h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+
+.region-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.region-bars-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.region-bars-track {
+  height: 8px;
+  margin: 4px 0;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.region-bars-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.region-bars small {
+  color: var(--text-muted);
+}

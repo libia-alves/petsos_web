@@ -330,6 +330,18 @@ check("a lista da caixa traz o selo de duplicata", inboxSimilar.data?.items?.fin
 const farView = await call("GET", "/forwardings/inbox/" + guestComplaintId, { token: agencyUser.token });
 check("denúncia a centenas de metros não é parecida", !farView.data?.similarCases?.cases?.some((item) => item.complaintId === complaintId));
 
+console.log("\n== Sprint 3: indicadores do órgão ==");
+const stats = await call("GET", "/forwardings/inbox/stats", { token: agencyUser.token });
+check("indicadores respondem (e não são confundidos com um caso)", stats.status === 200 && typeof stats.data?.total === "number", "status " + stats.status);
+check("conta os casos do órgão", stats.data?.total >= 3, String(stats.data?.total));
+check("soma por status bate com o total", Object.values(stats.data?.byStatus ?? {}).reduce((sum, value) => sum + value, 0) === stats.data?.total);
+check("tempo médio de resposta calculado", typeof stats.data?.response?.averageFirstResponseHours === "number" && stats.data.response.averageFirstResponseHours >= 0, String(stats.data?.response?.averageFirstResponseHours));
+check("há casos aguardando a primeira resposta", stats.data?.response?.waitingCount >= 1, String(stats.data?.response?.waitingCount));
+const regions = stats.data?.byRegion ?? [];
+check("casos por região incluem os bairros do teste", regions.some((item) => item.region === "Porto · Cuiabá") && regions.some((item) => item.region === "Centro Norte · Cuiabá"));
+check("regiões vêm da maior para a menor", regions.every((item, index) => index === 0 || regions[index - 1].total >= item.total));
+check("cidadão não vê os indicadores", (await call("GET", "/forwardings/inbox/stats", { token: citizen.token })).status === 403);
+
 console.log("\n== Sprint 3: dossiê e integridade das evidências ==");
 const canonicalJson = (value) => {
   if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
