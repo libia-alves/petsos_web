@@ -16,6 +16,7 @@ import LoginPage from '@/pages/LoginPage';
 import MapPage from '@/pages/MapPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import RegisterPage from '@/pages/RegisterPage';
+import QuickComplaintPage from '@/pages/QuickComplaintPage';
 import TrackProtocolPage from '@/pages/TrackProtocolPage';
 
 export default function App() {
@@ -33,6 +34,8 @@ export default function App() {
             <Route path="/denuncias" element={<ComplaintsPage />} />
             <Route path="/denuncias/:id" element={<ComplaintDetailPage />} />
             <Route path="/acompanhar" element={<TrackProtocolPage />} />
+            {/* Denúncia em 60 segundos: aberta, sem login */}
+            <Route path="/denunciar" element={<QuickComplaintPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/denuncias/nova" element={<CreateComplaintPage />} />

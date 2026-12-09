@@ -8,7 +8,7 @@ import ForwardingTimeline from './ForwardingTimeline';
  * Cartão de encaminhamento visto pelo cidadão (detalhe e página de protocolo).
  * `canRespond`: a pessoa logada é quem fez a denúncia e pode enviar complemento.
  */
-export default function ForwardingSummary({ forwarding, canRespond = false, onChange }) {
+export default function ForwardingSummary({ forwarding, canRespond = false, onChange, submitComplement }) {
   const [copied, setCopied] = useState(false);
   const statusConfig = getForwardingStatusConfig(forwarding.status);
 
@@ -53,6 +53,7 @@ export default function ForwardingSummary({ forwarding, canRespond = false, onCh
             complaintId={forwarding.complaintId}
             agencyName={AGENCY_NAMES[forwarding.agencyId]}
             onSent={onChange}
+            submit={submitComplement}
           />
         ) : (
           <p className="timeline-flag">O órgão aguarda mais informações do denunciante.</p>

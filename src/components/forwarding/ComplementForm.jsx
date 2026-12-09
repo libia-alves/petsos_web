@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { sendAuthorComplement } from '@/services/forwardings.service';
 import AttachmentPicker from './AttachmentPicker';
 
-/** O denunciante responde ao pedido de complemento do órgão */
-export default function ComplementForm({ complaintId, agencyName, onSent }) {
+/**
+ * O denunciante responde ao pedido de complemento do órgão.
+ * `submit(message, attachment)` permite usar o mesmo formulário para quem
+ * tem conta e para quem denunciou sem cadastro (protocolo + código).
+ */
+export default function ComplementForm({ complaintId, agencyName, onSent, submit }) {
   const [message, setMessage] = useState('');
   const [attachment, setAttachment] = useState(null);
   const [error, setError] = useState('');
@@ -18,7 +22,8 @@ export default function ComplementForm({ complaintId, agencyName, onSent }) {
     setIsSending(true);
     setError('');
     try {
-      onSent(await sendAuthorComplement(complaintId, { message: message.trim(), attachment }));
+      const send = submit ?? ((text, file) => sendAuthorComplement(complaintId, { message: text, attachment: file }));
+      onSent(await send(message.trim(), attachment));
     } catch (err) {
       setError(err.message || 'Não foi possível enviar. Tente novamente.');
     } finally {

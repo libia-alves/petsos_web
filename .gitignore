@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# saida dos testes de ponta a ponta (capturas de tela, dados da ultima execucao)
+tests/e2e/output/

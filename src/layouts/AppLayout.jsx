@@ -37,7 +37,7 @@ export default function AppLayout() {
         </nav>
 
         <div className="app-header-actions">
-          <Link to="/denuncias/nova" className="btn btn-sm" aria-label="Nova denúncia">
+          <Link to="/denunciar" className="btn btn-sm" aria-label="Denunciar agora">
             +<span className="hide-mobile"> Denunciar</span>
           </Link>
           {isAuthenticated ? (

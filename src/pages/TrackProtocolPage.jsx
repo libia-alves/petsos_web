@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ForwardingSummary from '@/components/forwarding/ForwardingSummary';
 import { getForwardingByProtocol } from '@/services/forwardings.service';
+import { sendGuestComplement } from '@/services/guestComplaints.service';
 
 const PROTOCOL_PATTERN = /^PSOS-\d{4}-\d{5,}$/;
 
@@ -9,10 +10,13 @@ const PROTOCOL_PATTERN = /^PSOS-\d{4}-\d{5,}$/;
 export default function TrackProtocolPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const protocolParam = (searchParams.get('protocolo') ?? '').toUpperCase();
+  // Código de acesso de quem denunciou sem cadastro (vem no link pessoal)
+  const accessCode = searchParams.get('codigo') ?? '';
 
   const [input, setInput] = useState(protocolParam);
   const [forwarding, setForwarding] = useState(null);
   const [status, setStatus] = useState('idle');
+  const [typedCode, setTypedCode] = useState('');
 
   useEffect(() => {
     if (!PROTOCOL_PATTERN.test(protocolParam)) {
@@ -37,9 +41,19 @@ export default function TrackProtocolPage() {
     return () => controller.abort();
   }, [protocolParam]);
 
+  // Quem anotou só os números digita o código aqui; ele vai para o endereço
+  // e o formulário de resposta aparece como se tivesse aberto o link pessoal
+  const handleTypedCode = (event) => {
+    event.preventDefault();
+    const codigo = typedCode.trim().toUpperCase();
+    if (codigo) setSearchParams({ protocolo: protocolParam, codigo });
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
-    setSearchParams({ protocolo: input.trim().toUpperCase() });
+    const protocolo = input.trim().toUpperCase();
+    // Mantém o código se a pessoa consultar o mesmo protocolo de novo
+    setSearchParams(accessCode && protocolo === protocolParam ? { protocolo, codigo: accessCode } : { protocolo });
   };
 
   return (
@@ -80,7 +94,37 @@ export default function TrackProtocolPage() {
 
       {status === 'ready' && forwarding && (
         <section className="card detail">
-          <ForwardingSummary forwarding={forwarding} />
+          <ForwardingSummary
+            forwarding={forwarding}
+            canRespond={Boolean(accessCode)}
+            onChange={setForwarding}
+            submitComplement={(message, attachment) =>
+              sendGuestComplement(forwarding.protocol, { accessCode, message, attachment })
+            }
+          />
+          {forwarding.complementPending && !accessCode && (
+            <form className="notice form access-code-form" onSubmit={handleTypedCode}>
+              <strong>Foi você quem fez esta denúncia sem cadastro?</strong>
+              <p>Digite o código de acesso que apareceu ao enviar a denúncia para responder ao órgão.</p>
+              <div className="access-code-row">
+                <input
+                  className="input"
+                  aria-label="Código de acesso"
+                  placeholder="Ex.: Q59YB2WK8R"
+                  value={typedCode}
+                  onChange={(event) => setTypedCode(event.target.value)}
+                  autoComplete="off"
+                  maxLength={32}
+                />
+                <button type="submit" className="btn" disabled={!typedCode.trim()}>
+                  Responder
+                </button>
+              </div>
+              <small>
+                Denunciou com conta? Entre na sua conta e responda pelo detalhe da denúncia.
+              </small>
+            </form>
+          )}
           <div className="detail-actions">
             <Link to={`/denuncias/${forwarding.complaintId}`} className="btn btn-ghost">
               Ver denúncia

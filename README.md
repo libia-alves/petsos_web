@@ -14,12 +14,24 @@ Canal web para denunciar maus-tratos contra animais pelo navegador, sem instalar
 >
 > Diferente da versão mobile do PetSOS, feita para uso contínuo e engajamento da comunidade, o nosso produto é um **canal de acesso rápido e simplificado**. Ele amplia o alcance da causa ao **encaminhar os casos registrados diretamente aos órgãos parceiros (BEA, DEMA e Polícia Civil)**, agilizando a resposta institucional.
 
+### Diferencial: Denúncia em 60 segundos
+
+Quem vê um animal sofrendo na rua não vai instalar um app nem criar conta. Em `/denunciar` a denúncia sai **sem cadastro**, em 3 passos:
+
+1. **Foto e local:** a câmera do celular e o GPS, pedido automaticamente.
+2. **O que aconteceu:** um toque no tipo e no animal e uma descrição curta. O título é gerado sozinho.
+3. **Encaminhar:** triagem e órgão sugerido, email opcional para avisos.
+
+A pessoa recebe na hora o **protocolo**, um **código de acesso** (para responder se o órgão pedir complemento) e um botão para **compartilhar no WhatsApp**. Um cronômetro mostra o tempo de registro, e a API guarda essa medida (`registrationMs`) para a avaliação do TCC.
+
+Proteção contra abuso: captcha invisível (Cloudflare Turnstile), campo isca para robôs, limite de 5 envios por hora por IP e **moderação**. A denúncia sem cadastro chega ao órgão na hora, mas só aparece no mapa público depois que um admin aprova.
+
 ### PetSOS mobile x PetSOS Web
 
 | | PetSOS (app mobile) | PetSOS Web |
 | --- | --- | --- |
 | **Uso** | Contínuo, engajamento da comunidade | Rápido e pontual |
-| **Acesso** | Instalar o aplicativo | Direto pelo navegador |
+| **Acesso** | Instalar o aplicativo e criar conta | Direto pelo navegador, sem cadastro |
 | **Foco** | Comunidade: seguir, voluntariar, comentar | Registrar a denúncia e fazê-la chegar a quem pode agir |
 | **Diferencial** | Rede colaborativa | Encaminhamento aos órgãos parceiros |
 
@@ -149,6 +161,7 @@ Legenda: ✅ concluída · 🚧 em desenvolvimento · 📋 planejada
 | Acompanhar protocolo | `/acompanhar` | Consulta do andamento pelo protocolo, sem login. |
 | Solicitar acesso | `/orgaos/solicitar-acesso` | Formulário para o órgão pedir acesso (órgão, responsável, cargo, email institucional, telefone) e acompanhar o pedido. |
 | Aprovar órgãos | `/admin/orgaos` | Só admin: pedidos pendentes, aprovados e rejeitados. Aprovar transforma a conta em `orgao`. |
+| Denunciar agora | `/denunciar` | Denúncia em 60 segundos, sem cadastro: foto, GPS, protocolo, código de acesso e WhatsApp. Com conta, usa o fluxo normal. |
 | Caixa institucional | `/orgao` | Só órgão: busca, abas Todos / Encaminhados / Em andamento / Encerrados, bairro, status e urgência. Casos abertos primeiro, os mais urgentes no topo. |
 | Caso no órgão | `/orgao/casos/:id` | Atualização oficial (estado público, providência, motivo e resultado ao encerrar, anexo, pedir complemento), relato, fotos, triagem, mapa e histórico. |
 | Complemento | `/denuncias/:id` | Quando o órgão pede, o denunciante responde com texto e anexo. |
@@ -182,6 +195,7 @@ Depois abra http://localhost:5173.
 | `VITE_API_URL` | URL base da API, ex.: `http://localhost:3030/api` |
 | `VITE_UPLOAD_URL` | Servidor das fotos enviadas, ex.: `http://localhost:3030` |
 | `VITE_FIREBASE_*` | Configuração web do Firebase |
+| `VITE_TURNSTILE_SITE_KEY` | Chave pública do captcha. Vazia = captcha desligado. Na API, a chave secreta vai em `TURNSTILE_SECRET_KEY` |
 
 O `.env` não vai para o repositório. Use o `.env.example` como modelo.
 
@@ -227,6 +241,8 @@ Endpoints usados:
 | `POST` | `/agency-requests` | Pedir acesso de órgão *(Sprint 2)* |
 | `GET` | `/agency-requests/me` | Papel da conta e situação do pedido *(Sprint 2)* |
 | `GET` / `PATCH` | `/agency-requests` · `/agency-requests/:userId` | Admin lista e analisa pedidos *(Sprint 2)* |
+| `POST` | `/guest-complaints` | Denúncia sem cadastro, já encaminhada (multipart) *(Sprint 2)* |
+| `POST` | `/guest-complaints/:protocol/complement` | Complemento de quem denunciou sem cadastro, com código de acesso *(Sprint 2)* |
 
 ## Estrutura
 

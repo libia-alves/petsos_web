@@ -173,7 +173,7 @@ export default function MapPage() {
           ))}
         </div>
 
-        <Link to="/denuncias/nova" className="btn map-fab">
+        <Link to="/denunciar" className="btn map-fab">
           + Nova denúncia
         </Link>
       </div>

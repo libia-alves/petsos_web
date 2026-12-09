@@ -136,7 +136,7 @@ export default function AgencyCasePage() {
         {photos.length > 0 && (
           <section className="detail-section">
             <h2>Evidências ({photos.length})</h2>
-            <div className={`gallery gallery--${Math.min(photos.length, 3)}`}>
+            <div className="case-photos">
               {photos.map((url, index) => (
                 <a key={url} href={url} target="_blank" rel="noreferrer">
                   <img src={url} alt={`Evidência ${index + 1}`} />

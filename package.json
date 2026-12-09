@@ -8,7 +8,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:api": "node tests/e2e/api-flow.test.mjs",
+    "test:ui": "node tests/e2e/ui-flow.test.mjs",
+    "test:e2e": "npm run test:api && npm run test:ui",
+    "conta:orgao": "node tests/e2e/create-agency-account.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",
@@ -27,6 +31,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
+    "puppeteer-core": "^23.11.1",
     "vite": "^6.3.5"
   }
 }
