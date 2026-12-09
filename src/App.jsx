@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/AppLayout';
 import AdminAgencyRequestsPage from '@/pages/AdminAgencyRequestsPage';
 import AgencyAccessRequestPage from '@/pages/AgencyAccessRequestPage';
 import AgencyCasePage from '@/pages/AgencyCasePage';
+import AgencyDossierPage from '@/pages/AgencyDossierPage';
 import AgencyInboxPage from '@/pages/AgencyInboxPage';
 import ComplaintDetailPage from '@/pages/ComplaintDetailPage';
 import ComplaintsPage from '@/pages/ComplaintsPage';
@@ -46,6 +47,7 @@ export default function App() {
             <Route element={<RoleRoute roles={[ROLES.AGENCY]} />}>
               <Route path="/orgao" element={<AgencyInboxPage />} />
               <Route path="/orgao/casos/:id" element={<AgencyCasePage />} />
+              <Route path="/orgao/casos/:id/dossie" element={<AgencyDossierPage />} />
             </Route>
 
             <Route element={<RoleRoute roles={[ROLES.ADMIN]} />}>

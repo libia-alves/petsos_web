@@ -20,3 +20,6 @@ export function formatTimeOffset(baseDate, otherDate) {
   if (days < 60) return `${days} dias ${direction}`;
   return `${Math.round(days / 30)} meses ${direction}`;
 }
+
+/** Hash curto para telas: "a1b2c3d4…f9e8d7c6" */
+export const shortHash = (hash) => (hash ? `${hash.slice(0, 8)}…${hash.slice(-8)}` : '—');

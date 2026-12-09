@@ -93,6 +93,19 @@ export const SIMILARITY_RELATION_CONFIG = {
   },
 };
 
+// Integridade das evidências (API: shared/utils/evidence-hash.util.js)
+export const EVIDENCE_INTEGRITY_CONFIG = {
+  integra: { label: 'Íntegra', color: '#10B981' },
+  alterada: { label: 'Alterada', color: '#E24B4A' },
+  ausente: { label: 'Arquivo ausente', color: '#E24B4A' },
+  sem_registro: { label: 'Sem registro', color: '#F59E0B' },
+};
+
+export const EVIDENCE_BASELINE_SOURCE = {
+  encaminhamento: 'no encaminhamento da denúncia',
+  dossie: 'na primeira geração do dossiê (caso encaminhado antes do registro automático)',
+};
+
 export const AGENCY_REQUEST_STATUS_CONFIG = {
   pendente: { label: 'Em análise', color: '#F59E0B' },
   aprovado: { label: 'Aprovado', color: '#10B981' },
@@ -106,3 +119,6 @@ export const getUrgencyConfig = (urgency) => URGENCY_CONFIG[urgency] ?? URGENCY_
 
 export const getSimilarityConfig = (relation) =>
   SIMILARITY_RELATION_CONFIG[relation] ?? { label: relation || '—', color: '#6B7280', description: '' };
+
+export const getEvidenceIntegrityConfig = (status) =>
+  EVIDENCE_INTEGRITY_CONFIG[status] ?? { label: status || '—', color: '#6B7280' };

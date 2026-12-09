@@ -64,6 +64,12 @@ export async function getInboxItem(id, signal) {
   return unwrapData(response);
 }
 
+/** Dossiê do caso, com o hash das evidências conferido na hora */
+export async function getDossier(id, signal) {
+  const response = await apiFetch(`/forwardings/inbox/${encodeURIComponent(id)}/dossier`, { signal });
+  return unwrapData(response);
+}
+
 /**
  * Atualização oficial do órgão (multipart, por causa do anexo)
  * @param {{ publicStatus: string, actionTaken: string, closingReason?: string, result?: string,

@@ -1,9 +1,12 @@
 // Teste de ponta a ponta (Sprints 2 e 3) direto na API (sem navegador).
 // Pré-requisito: a petsos-api rodando (npm run dev na pasta dela).
 // Rodar: npm run test:api
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import {
   ACCOUNTS,
+  API_DIR,
   API_URL,
   LAST_RUN_FILE,
   TEST_PASSWORD,
@@ -326,6 +329,48 @@ const inboxSimilar = await call("GET", "/forwardings/inbox", { token: agencyUser
 check("a lista da caixa traz o selo de duplicata", inboxSimilar.data?.items?.find((item) => item.complaintId === complaintId)?.similarity?.hasPossibleDuplicate === true);
 const farView = await call("GET", "/forwardings/inbox/" + guestComplaintId, { token: agencyUser.token });
 check("denúncia a centenas de metros não é parecida", !farView.data?.similarCases?.cases?.some((item) => item.complaintId === complaintId));
+
+console.log("\n== Sprint 3: dossiê e integridade das evidências ==");
+const canonicalJson = (value) => {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).filter((key) => value[key] !== undefined).sort().map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value) ?? "null";
+};
+const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
+
+const dossierRes = await call("GET", "/forwardings/inbox/" + guestComplaintId + "/dossier", { token: agencyUser.token });
+const dossier = dossierRes.data;
+check("órgão gera o dossiê", dossierRes.status === 200 && dossier?.protocol === guestProtocol, "status " + dossierRes.status + " " + (dossierRes.raw?.message ?? ""));
+const photo = dossier?.evidence?.items?.[0];
+check("dossiê lista a foto com hash SHA-256", /^[0-9a-f]{64}$/.test(photo?.sha256Registered ?? ""), photo?.sha256Registered);
+check("hash registrado no encaminhamento", dossier?.evidence?.registeredOn === "encaminhamento");
+check("foto íntegra e hash atual igual ao registrado", photo?.status === "integra" && photo.sha256Current === photo.sha256Registered && dossier.evidence.allIntact === true);
+check("hash da foto confere com o arquivo no disco", fs.existsSync(path.join(API_DIR, "uploads", path.basename(photo?.url ?? ""))) && sha256(fs.readFileSync(path.join(API_DIR, "uploads", path.basename(photo.url)))) === photo.sha256Registered);
+check("anexo do parecer entra no dossiê com hash", dossier?.attachments?.some((item) => item.name === "oficio-teste.pdf" && /^[0-9a-f]{64}$/.test(item.sha256Current ?? "")));
+const { dossierHash, ...dossierContent } = dossier ?? {};
+check("hash do dossiê pode ser conferido por quem recebe", dossierHash === sha256(canonicalJson(dossierContent)), dossierHash);
+const dossierJson = JSON.stringify(dossierRes.raw);
+check("dossiê não expõe o denunciante nem o código de acesso", !dossierJson.includes("contato@petsos.test") && !dossierJson.includes("accessCodeHash") && !dossierJson.includes(accessCode));
+check("cidadão não gera dossiê", (await call("GET", "/forwardings/inbox/" + guestComplaintId + "/dossier", { token: citizen.token })).status === 403);
+
+// Adultera a foto no disco (só a deste teste) e confere que o dossiê acusa; depois restaura
+const photoFile = path.join(API_DIR, "uploads", path.basename(photo.url));
+const originalBytes = fs.readFileSync(photoFile);
+try {
+  fs.writeFileSync(photoFile, Buffer.concat([originalBytes, Buffer.from([0])]));
+  const tampered = (await call("GET", "/forwardings/inbox/" + guestComplaintId + "/dossier", { token: agencyUser.token })).data;
+  check("foto alterada é detectada", tampered?.evidence?.items?.[0]?.status === "alterada" && tampered.evidence.allIntact === false, tampered?.evidence?.items?.[0]?.status);
+  check("o hash registrado continua o original", tampered?.evidence?.items?.[0]?.sha256Registered === photo.sha256Registered);
+  fs.rmSync(photoFile);
+  const missing = (await call("GET", "/forwardings/inbox/" + guestComplaintId + "/dossier", { token: agencyUser.token })).data;
+  check("foto removida aparece como ausente", missing?.evidence?.items?.[0]?.status === "ausente", missing?.evidence?.items?.[0]?.status);
+} finally {
+  fs.writeFileSync(photoFile, originalBytes);
+}
+const restored = (await call("GET", "/forwardings/inbox/" + guestComplaintId + "/dossier", { token: agencyUser.token })).data;
+check("arquivo restaurado volta a ser íntegro", restored?.evidence?.items?.[0]?.status === "integra" && restored.evidence.allIntact === true);
 
 console.log('\n== Mudança de estado público ==');
 const update2 = await call('POST', `/forwardings/${complaintId}/updates`, {

@@ -92,6 +92,11 @@ export default function AgencyCasePage() {
               O denunciante escolheu este órgão; a sugestão automática era {AGENCY_NAMES[item.suggestedAgencyId]}.
             </p>
           )}
+          <div className="case-actions">
+            <Link to={`/orgao/casos/${item.id}/dossie`} className="btn btn-ghost btn-sm">
+              📄 Gerar dossiê
+            </Link>
+          </div>
         </div>
 
         <section className="detail-section">
