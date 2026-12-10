@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import EmailVerificationNotice from '@/components/EmailVerificationNotice';
 import PhotoPicker from '@/components/complaints/PhotoPicker';
+import ForwardingStep from '@/components/forwarding/ForwardingStep';
 import LocationPicker from '@/components/map/LocationPicker';
+import { EMPTY_TRIAGE } from '@/constants/agencies.constants';
 import { ANIMAL_EMOJI, ANIMAL_TYPES, COMPLAINT_TYPES } from '@/constants/complaints.constants';
 import { useAuth } from '@/context/AuthContext';
 import { createComplaint } from '@/services/complaints.service';
+import { createForwarding } from '@/services/forwardings.service';
+import { getAreaLabel } from '@/services/geocoding.service';
 
 const INITIAL_FORM = {
   title: '',
@@ -15,6 +19,8 @@ const INITIAL_FORM = {
   location: null,
   photos: [],
   isAnonymous: false,
+  triage: EMPTY_TRIAGE,
+  agencyId: null,
 };
 
 // Mesmas regras do createComplaintSchema da API
@@ -27,6 +33,7 @@ function validate(form) {
   if (!form.description.trim() && form.photos.length === 0) {
     errors.description = 'Escreva uma descrição ou anexe pelo menos uma foto.';
   }
+  if (!form.agencyId) errors.agencyId = 'Escolha o órgão que deve receber a denúncia.';
   return errors;
 }
 
@@ -39,11 +46,13 @@ export default function CreateComplaintPage() {
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const updateField = (field, value) => {
+  const updateField = useCallback((field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => ({ ...prev, [field]: undefined }));
     setSubmitError('');
-  };
+  }, []);
+
+  const handleAgencyChange = useCallback((agencyId) => updateField('agencyId', agencyId), [updateField]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -63,7 +72,28 @@ export default function CreateComplaintPage() {
         title: form.title.trim(),
         description: form.description.trim(),
       });
-      navigate('/', { replace: true, state: { createdComplaint: created } });
+
+      // A denúncia já existe; se o encaminhamento falhar, o detalhe oferece tentar de novo
+      // Bairro e cidade para a lista do órgão; sem resposta em 3 s, segue sem
+      const locationLabel = await Promise.race([
+        getAreaLabel(form.location.latitude, form.location.longitude),
+        new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
+      const pendingForwarding = {
+        complaintId: created.id,
+        agencyId: form.agencyId,
+        triage: form.triage,
+        locationLabel,
+      };
+      try {
+        const forwarding = await createForwarding(pendingForwarding);
+        navigate(`/denuncias/${created.id}`, {
+          replace: true,
+          state: { justCreated: true, protocol: forwarding.protocol },
+        });
+      } catch {
+        navigate(`/denuncias/${created.id}`, { replace: true, state: { justCreated: true, pendingForwarding } });
+      }
     } catch (error) {
       if (error.code === 'EMAIL_NOT_VERIFIED') {
         setSubmitError('Confirme seu email antes de registrar a denúncia.');
@@ -81,7 +111,7 @@ export default function CreateComplaintPage() {
     <div className="page page--narrow">
       <header className="page-header">
         <h1>Nova denúncia</h1>
-        <p>Conte o que aconteceu, anexe fotos e marque o local. Leva menos de 2 minutos.</p>
+        <p>Conte o que aconteceu, anexe fotos, marque o local e escolha o órgão. Leva menos de 2 minutos.</p>
       </header>
 
       {!emailVerified && <EmailVerificationNotice />}
@@ -174,6 +204,22 @@ export default function CreateComplaintPage() {
           {errors.location && <span className="field-error">{errors.location}</span>}
         </fieldset>
 
+        <fieldset className="form-section">
+          <legend>4. Encaminhamento</legend>
+          <p className="form-hint">
+            A denúncia vai para a caixa institucional do órgão escolhido, que acompanha e atualiza o andamento.
+          </p>
+          <ForwardingStep
+            type={form.type}
+            animal={form.animal}
+            triage={form.triage}
+            onTriageChange={(triage) => updateField('triage', triage)}
+            agencyId={form.agencyId}
+            onAgencyChange={handleAgencyChange}
+            error={errors.agencyId}
+          />
+        </fieldset>
+
         <label className="checkbox">
           <input
             type="checkbox"
@@ -193,7 +239,7 @@ export default function CreateComplaintPage() {
             Cancelar
           </button>
           <button type="submit" className="btn" disabled={isSubmitting || !emailVerified}>
-            {isSubmitting ? 'Enviando...' : 'Registrar denúncia'}
+            {isSubmitting ? 'Enviando...' : 'Registrar e encaminhar'}
           </button>
         </div>
       </form>

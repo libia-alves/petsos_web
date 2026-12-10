@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '@/components/auth/AuthLayout';
+import { ROLES } from '@/constants/agencies.constants';
 import { useAuth } from '@/context/AuthContext';
 
 const INVALID_CREDENTIAL_CODES = [
@@ -11,7 +12,7 @@ const INVALID_CREDENTIAL_CODES = [
 ];
 
 export default function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, isAgency, refreshAccess } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || '/';
@@ -23,7 +24,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   if (isAuthenticated && !isSubmitting) {
-    return <Navigate to={redirectTo} replace />;
+    // Órgão parceiro cai direto na caixa institucional
+    return <Navigate to={isAgency && redirectTo === '/' ? '/orgao' : redirectTo} replace />;
   }
 
   const updateField = (field) => (event) => {
@@ -47,12 +49,14 @@ export default function LoginPage() {
     try {
       setIsSubmitting(true);
       await login(form.identifier.trim(), form.password);
-      navigate(redirectTo, { replace: true });
+      const access = await refreshAccess();
+      const isAgencyAccount = access?.role === ROLES.AGENCY;
+      navigate(isAgencyAccount && redirectTo === '/' ? '/orgao' : redirectTo, { replace: true });
     } catch (error) {
       if (INVALID_CREDENTIAL_CODES.includes(error.code)) {
         setLoginError('Verifique a sua senha e nome de usuário/email e tente novamente.');
       } else if (error.code === 'auth/too-many-requests') {
-        setLoginError('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
+        setLoginError('Muitas tentativas. Aguarde alguns minutos ou redefina sua senha.');
       } else {
         setLoginError('Não foi possível entrar. Tente novamente.');
       }
@@ -104,6 +108,9 @@ export default function LoginPage() {
             >
               {showPassword ? 'Ocultar senha' : 'Mostrar senha'}
             </button>
+            <Link to="/recuperar-senha" className="link-button">
+              Esqueci minha senha
+            </Link>
           </div>
           {errors.password && <span className="field-error">{errors.password}</span>}
         </div>
