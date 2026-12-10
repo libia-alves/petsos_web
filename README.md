@@ -4,7 +4,7 @@ Canal web para denunciar maus-tratos contra animais pelo navegador, sem instalar
 
 > Projeto de extensão, IFMT, 9º semestre.
 
-**Sprint 1 ✅ · Sprint 2 ✅ · Sprint 3 ✅** (falta só o deploy) · a versão entregue da Sprint 1 fica na [`main`](../../tree/main)
+**Sprint 1 ✅ · Sprint 2 ✅ · Sprint 3 ✅** (deploy preparado, falta publicar) · a versão entregue da Sprint 1 fica na [`main`](../../tree/main)
 
 ---
 
@@ -165,6 +165,29 @@ Legenda: ✅ concluída · 🚧 em desenvolvimento · 📋 planejada
 | Caixa institucional | `/orgao` | Só órgão: busca, abas Todos / Encaminhados / Em andamento / Encerrados, bairro, status e urgência. Casos abertos primeiro, os mais urgentes no topo. |
 | Caso no órgão | `/orgao/casos/:id` | Atualização oficial (estado público, providência, motivo e resultado ao encerrar, anexo, pedir complemento), relato, fotos, triagem, mapa e histórico. |
 | Complemento | `/denuncias/:id` | Quando o órgão pede, o denunciante responde com texto e anexo. |
+
+## Deploy (Firebase Hosting)
+
+O site é estático: o build vira a pasta `dist/`, publicada no Firebase Hosting do projeto `petsos-3f257` (configurado em `firebase.json` e `.firebaserc`). A regra de rotas devolve o `index.html` para qualquer endereço, então `/orgao` e `/acompanhar` funcionam ao abrir ou recarregar a página.
+
+1. **Uma vez só**, instale a ferramenta e entre na conta que tem acesso ao projeto:
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   ```
+2. Crie o `.env.production` (não vai para o GitHub). Ele é igual ao `.env`, mas aponta para a API publicada:
+   ```
+   VITE_API_URL=https://petsos.brazilsouth.cloudapp.azure.com/api
+   VITE_UPLOAD_URL=https://petsos.brazilsouth.cloudapp.azure.com
+   ```
+   O build embute esses valores. Sem esse arquivo, o site publicado tentaria falar com o `localhost`.
+3. Publique:
+   ```bash
+   npm run deploy           # endereço definitivo: https://petsos-3f257.web.app
+   npm run deploy:preview   # endereço de teste temporário, sem mexer no definitivo
+   ```
+4. Na API, inclua o endereço do site em `CORS_ORIGIN` (ex.: `https://petsos-3f257.web.app`), senão o navegador bloqueia as chamadas.
+5. No Firebase Console, em **Authentication > Configurações > Domínios autorizados**, adicione o endereço do site, para o login funcionar.
 
 ## Sprint 3: o que foi entregue
 
